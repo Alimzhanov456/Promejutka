@@ -1,0 +1,853 @@
+<div id="report-root"></div>
+<style>
+  #report-root {
+    --ink: #1f2620;
+    --paper: #f6f3ea;
+    --line: #cfc6ad;
+    --accent: #b5482a;
+    --accent-soft: #e8d9c6;
+    --good: #3f6b4a;
+    --bad: #b5482a;
+    --muted: #6b6452;
+    font-family: 'Georgia', 'Times New Roman', serif;
+    color: var(--ink);
+    background: var(--paper);
+    padding: 0;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  #report-root * { box-sizing: border-box; }
+  #report-root .head {
+    border-bottom: 2px solid var(--ink);
+    padding: 18px 4px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  #report-root .head h1 {
+    font-size: 22px;
+    letter-spacing: 0.5px;
+    margin: 0;
+    font-weight: 700;
+  }
+  #report-root .head .sub {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  #report-root .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--line);
+    margin-top: 6px;
+  }
+  #report-root .tab {
+    font-family: 'Courier New', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 10px 14px;
+    cursor: pointer;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    background: none;
+    border-top: none; border-left: none; border-right: none;
+  }
+  #report-root .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+  #report-root .panel { display: none; padding: 16px 4px 28px; }
+  #report-root .panel.active { display: block; }
+
+  #report-root .plan-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+    margin: 14px 0 10px;
+  }
+  #report-root label.field-label {
+    font-family: 'Courier New', monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 4px;
+  }
+  #report-root input, #report-root textarea {
+    width: 100%;
+    font-family: 'Georgia', serif;
+    font-size: 14px;
+    padding: 7px 8px;
+    border: 1px solid var(--line);
+    background: #fffdf8;
+    color: var(--ink);
+    border-radius: 2px;
+  }
+  #report-root input:focus, #report-root textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  #report-root .save-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  #report-root button.primary {
+    font-family: 'Courier New', monospace;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.6px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 9px 16px;
+    cursor: pointer;
+    border-radius: 2px;
+  }
+  #report-root button.primary:hover { background: var(--accent); }
+  #report-root .status-msg {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: var(--good);
+    align-self: center;
+  }
+
+  #report-root .metric-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 13.5px;
+  }
+  #report-root .metric-table th {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    text-align: left;
+    border-bottom: 1px solid var(--ink);
+    padding: 6px 6px;
+  }
+  #report-root .metric-table td {
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  #report-root .metric-table td.name {
+    width: 38%;
+  }
+  #report-root .metric-table input.num {
+    width: 64px;
+    text-align: center;
+    padding: 5px 4px;
+  }
+  #report-root .metric-table td.calc {
+    font-family: 'Courier New', monospace;
+    text-align: center;
+    font-weight: 700;
+  }
+  #report-root .calc.ok { color: var(--good); }
+  #report-root .calc.warn { color: var(--bad); }
+  #report-root .suggest-hint {
+    font-family: 'Courier New', monospace;
+    font-size: 9.5px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 2px;
+  }
+  #report-root .kpi-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  #report-root .kpi-table th {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    text-align: left;
+    border-bottom: 1px solid var(--ink);
+    padding: 6px 6px;
+  }
+  #report-root .kpi-table td {
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  #report-root .kpi-table input.num {
+    width: 90px;
+    text-align: center;
+  }
+  #report-root .days-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  #report-root .days-cell {
+    border: 1px solid var(--line);
+    background: #fffdf8;
+    padding: 8px 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  #report-root .days-cell b { color: var(--ink); font-size: 16px; }
+
+  #report-root .manager-row {
+    display: flex;
+    gap: 16px;
+    margin-top: 14px;
+    padding: 0 4px;
+  }
+  #report-root select {
+    width: 100%;
+    font-family: 'Georgia', serif;
+    font-size: 14px;
+    padding: 7px 8px;
+    border: 1px solid var(--line);
+    background: #fffdf8;
+    color: var(--ink);
+    border-radius: 2px;
+  }
+  #report-root textarea#text-output {
+    width: 100%;
+    background: #fffdf8;
+    border: 1px solid var(--line);
+    padding: 10px;
+    resize: vertical;
+  }
+
+  #report-root .money-block {
+    margin-top: 22px;
+    border-top: 1px dashed var(--line);
+    padding-top: 14px;
+  }
+  #report-root .money-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+    margin-bottom: 10px;
+  }
+  #report-root .expect-list-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 6px;
+    margin-bottom: 6px;
+    align-items: center;
+  }
+  #report-root .expect-list-row input { font-size: 13px; padding: 6px 7px; }
+  #report-root .expect-list-row button {
+    background: none; border: 1px solid var(--line); color: var(--muted);
+    cursor: pointer; font-size: 12px; padding: 5px 8px; border-radius: 2px;
+  }
+  #report-root .add-row-btn {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    background: none;
+    border: 1px solid var(--ink);
+    padding: 6px 10px;
+    cursor: pointer;
+    color: var(--ink);
+    border-radius: 2px;
+    margin-bottom: 12px;
+  }
+
+  #report-root .summary-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-top: 18px;
+    border-top: 2px solid var(--ink);
+    padding-top: 14px;
+  }
+  #report-root .summary-cell {
+    border: 1px solid var(--line);
+    padding: 10px;
+    background: #fffdf8;
+  }
+  #report-root .summary-cell .label {
+    font-family: 'Courier New', monospace;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  #report-root .summary-cell .value {
+    font-size: 19px;
+    font-weight: 700;
+  }
+  #report-root .summary-cell .value.bad { color: var(--accent); }
+  #report-root .summary-cell .value.good { color: var(--good); }
+
+  #report-root .progress-bar-outer {
+    height: 8px;
+    background: var(--accent-soft);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  #report-root .progress-bar-inner {
+    height: 100%;
+    background: var(--good);
+  }
+
+  #report-root .footer-note {
+    font-family: 'Courier New', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 18px;
+    text-align: right;
+  }
+</style>
+
+<script>
+(function() {
+  const root = document.getElementById('report-root');
+
+  const METRICS = [
+    { key: 'nabory',        name: 'Наборы (исходящие звонки)',     kpi: true,  group: 'activity' },
+    { key: 'dozvony',       name: 'Дозвоны (от 1 мин)',            kpi: true,  group: 'main' },
+    { key: 'kp',            name: 'Отправлено КП',                 kpi: true,  group: 'main' },
+    { key: 'novye_vstr',    name: 'Назначенные новые встречи',     kpi: true,  group: 'main', defaultPlan: 5 },
+    { key: 'povtor_vstr',   name: 'Назначенные повторные встречи', kpi: true,  group: 'main' },
+    { key: 'prov_pervye',   name: 'Проведённые встречи (первые)',  kpi: true,  group: 'activity' },
+    { key: 'prov_povtor',   name: 'Проведённые встречи (повторные)', kpi: true, group: 'activity' },
+    { key: 'pereznach',     name: 'Переназначенные встречи',       kpi: true,  group: 'activity' },
+    { key: 'rekvizity',     name: 'Полученные реквизиты',          kpi: true,  group: 'main' },
+    { key: 'dog_schet',     name: 'Отправлен договор и счёт',      kpi: true,  group: 'main' },
+  ];
+  const KPI_TOTAL_KEY = 'prov_vstr_total';
+  const KPI_TOTAL_NAME = 'Проведённые встречи (всего)';
+
+  let state = {
+    manager: '',
+    managers: [],
+    kpi_targets: {},
+    monthly_plan: 0,
+    today: new Date().toISOString().slice(0,10),
+    facts: {},
+    plans: {},
+    daily_sum: 0,
+    expectations: []
+  };
+
+  function slug(name) { return name.trim().toLowerCase().replace(/\s+/g, '_'); }
+  function planKey()  { return 'monthly-plan:' + slug(state.manager); }
+  function todayKey() { return 'report:' + slug(state.manager) + ':' + state.today; }
+  function monthPrefix() { return 'report:' + slug(state.manager) + ':' + state.today.slice(0,7); }
+
+  function fmt(n) {
+    n = Number(n) || 0;
+    return n.toLocaleString('ru-RU');
+  }
+
+  function dateParts() {
+    const [y, m, d] = state.today.split('-').map(Number);
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const daysPassed = d;
+    const daysRemaining = Math.max(daysInMonth - daysPassed + 1, 1);
+    return { daysInMonth, daysPassed, daysRemaining };
+  }
+
+  async function loadManagersList() {
+    try {
+      const r = await window.storage.get('managers-list');
+      if (r) state.managers = JSON.parse(r.value);
+    } catch(e) { state.managers = []; }
+    if (!state.manager && state.managers.length) state.manager = state.managers[0];
+  }
+
+  async function saveManagersList() {
+    await window.storage.set('managers-list', JSON.stringify(state.managers));
+  }
+
+  async function loadAll() {
+    await loadManagersList();
+    state.kpi_targets = {};
+    state.monthly_plan = 0;
+
+    if (state.manager) {
+      try {
+        const planRes = await window.storage.get(planKey());
+        if (planRes) {
+          const p = JSON.parse(planRes.value);
+          state.monthly_plan = p.monthly_plan || 0;
+          state.kpi_targets = p.kpi_targets || {};
+        }
+      } catch(e) {}
+
+      try {
+        const dayRes = await window.storage.get(todayKey());
+        if (dayRes) {
+          const d = JSON.parse(dayRes.value);
+          state.facts = d.facts || {};
+          state.plans = d.plans || {};
+          state.daily_sum = d.daily_sum || 0;
+          state.expectations = d.expectations || [];
+        } else {
+          state.facts = {}; state.plans = {}; state.daily_sum = 0; state.expectations = [];
+        }
+      } catch(e) {
+        state.facts = {}; state.plans = {}; state.daily_sum = 0; state.expectations = [];
+      }
+    } else {
+      state.facts = {}; state.plans = {}; state.daily_sum = 0; state.expectations = [];
+    }
+
+    METRICS.forEach(m => {
+      if (state.plans[m.key] === undefined) state.plans[m.key] = m.defaultPlan || 0;
+      if (state.facts[m.key] === undefined) state.facts[m.key] = 0;
+    });
+
+    render();
+    if (state.manager) computeClosedMonth();
+  }
+
+  async function saveMonthlyPlan() {
+    if (!state.manager) return;
+    await window.storage.set(planKey(), JSON.stringify({
+      monthly_plan: state.monthly_plan,
+      kpi_targets: state.kpi_targets
+    }));
+  }
+
+  async function saveDay() {
+    if (!state.manager) return;
+    const plansSnapshot = {};
+    METRICS.forEach(m => plansSnapshot[m.key] = computePlan(m.key));
+    await window.storage.set(todayKey(), JSON.stringify({
+      facts: state.facts,
+      plans: plansSnapshot,
+      daily_sum: state.daily_sum,
+      expectations: state.expectations
+    }));
+  }
+
+  let closedMonth = 0;
+  let metricAchieved = {};
+  async function computeClosedMonth() {
+    let sum = 0;
+    const achieved = {};
+    METRICS.forEach(m => achieved[m.key] = 0);
+    try {
+      const list = await window.storage.list(monthPrefix());
+      if (list && list.keys) {
+        for (const k of list.keys) {
+          if (k === todayKey()) continue;
+          try {
+            const r = await window.storage.get(k);
+            if (r) {
+              const d = JSON.parse(r.value);
+              sum += Number(d.daily_sum) || 0;
+              METRICS.forEach(m => {
+                achieved[m.key] += Number((d.facts || {})[m.key]) || 0;
+              });
+            }
+          } catch(e) {}
+        }
+      }
+    } catch(e) {}
+    closedMonth = sum + (Number(state.daily_sum) || 0);
+    METRICS.forEach(m => {
+      metricAchieved[m.key] = achieved[m.key] + (Number(state.facts[m.key]) || 0);
+    });
+    renderSummary();
+    refreshAllPlanCells();
+  }
+
+  function suggestedPlan(key) {
+    const target = Number(state.kpi_targets[key]) || 0;
+    if (!target) return null;
+    const { daysRemaining } = dateParts();
+    const achievedBeforeToday = (metricAchieved[key] || 0) - (Number(state.facts[key]) || 0);
+    const remaining = Math.max(target - achievedBeforeToday, 0);
+    return Math.ceil(remaining / daysRemaining);
+  }
+
+  function refreshAllPlanCells() {
+    METRICS.forEach(m => {
+      const tr = root.querySelector(`tr[data-key="${m.key}"]`);
+      if (tr) updateRowCalc(tr, m.key);
+    });
+  }
+
+  function computePlan(key) {
+    const sp = suggestedPlan(key);
+    return sp !== null ? sp : 0;
+  }
+
+  function metricRow(m) {
+    const fact = state.facts[m.key] ?? 0;
+    const plan = computePlan(m.key);
+    const ostatok = Math.max(plan - fact, 0);
+    const cls = ostatok > 0 ? 'warn' : 'ok';
+    return `
+      <tr data-key="${m.key}">
+        <td class="name">${m.name}</td>
+        <td><input type="number" min="0" class="num fact-input" value="${fact}"></td>
+        <td class="calc ${cls}">${ostatok}</td>
+        <td class="calc plan-cell" style="font-weight:700;">${plan}${m.kpi ? '' : ''}</td>
+      </tr>
+    `;
+  }
+
+  function expectationRow(e, i) {
+    return `
+      <div class="expect-list-row" data-idx="${i}">
+        <input type="text" placeholder="Клиент" class="exp-client" value="${e.client || ''}">
+        <input type="number" placeholder="Сумма" class="exp-amount" value="${e.amount || ''}">
+        <input type="text" placeholder="Бизнес-аналитик" class="exp-ba" value="${e.ba || ''}">
+        <button class="exp-remove" title="Удалить">✕</button>
+      </div>
+    `;
+  }
+
+  function managerOptions() {
+    if (!state.managers.length) return '<option value="">— нет менеджеров —</option>';
+    return state.managers.map(name =>
+      `<option value="${name}" ${name === state.manager ? 'selected' : ''}>${name}</option>`
+    ).join('');
+  }
+
+  function render() {
+    root.innerHTML = `
+      <div class="head">
+        <h1>Промежуточный отчёт</h1>
+        <div class="sub">до 13:00 · ежедневно</div>
+      </div>
+
+      <div class="manager-row">
+        <div style="flex:1;">
+          <label class="field-label">Менеджер / бизнес-аналитик</label>
+          <select id="manager-select">${managerOptions()}</select>
+        </div>
+        <div style="flex:1;">
+          <label class="field-label">Добавить нового</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="new-manager-input" placeholder="Имя">
+            <button class="add-row-btn" id="add-manager-btn" style="margin:0;">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="plan">Месячный план</button>
+        <button class="tab" data-tab="report">Отчёт на сегодня</button>
+      </div>
+
+      <div class="panel active" data-panel="plan">
+        <div class="plan-grid">
+          <div>
+            <label class="field-label">Продажи — план на месяц (сумма)</label>
+            <input type="number" id="monthly-plan-input" value="${state.monthly_plan}" placeholder="0">
+          </div>
+        </div>
+
+        <label class="field-label" style="margin-top:8px;">KPI на месяц по показателям</label>
+        <table class="kpi-table">
+          <tbody>
+            ${METRICS.filter(m => m.kpi && m.group === 'main').map(m => `
+              <tr data-kpi-key="${m.key}">
+                <td>${m.name}</td>
+                <td><input type="number" min="0" class="num kpi-input" value="${state.kpi_targets[m.key] ?? ''}" placeholder="0"></td>
+              </tr>
+            `).join('')}
+            <tr data-kpi-key="${KPI_TOTAL_KEY}">
+              <td>${KPI_TOTAL_NAME}</td>
+              <td><input type="number" min="0" class="num kpi-input" value="${state.kpi_targets[KPI_TOTAL_KEY] ?? ''}" placeholder="0"></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <label class="field-label" style="margin-top:18px;">Активность (звонки и встречи)</label>
+        <table class="kpi-table">
+          <tbody>
+            ${METRICS.filter(m => m.kpi && m.group === 'activity').map(m => `
+              <tr data-kpi-key="${m.key}">
+                <td>${m.name}</td>
+                <td><input type="number" min="0" class="num kpi-input" value="${state.kpi_targets[m.key] ?? ''}" placeholder="0"></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <div class="days-strip" id="days-strip"></div>
+
+        <div class="save-row">
+          <span class="status-msg" id="plan-status"></span>
+          <button class="primary" id="save-plan-btn">Сохранить план</button>
+        </div>
+        <p style="font-size:13px; color:var(--muted); margin-top:18px;">
+          У каждого менеджера — свой KPI и свой месячный план продаж, выбираются по имени сверху.
+          На вкладке «Отчёт на сегодня» план на день пересчитывается автоматически: если вчера
+          показатель недовыполнен, остаток распределяется на оставшиеся дни месяца.
+        </p>
+      </div>
+
+      <div class="panel" data-panel="report">
+        <div class="plan-grid">
+          <div>
+            <label class="field-label">Дата</label>
+            <input type="date" id="report-date" value="${state.today}">
+          </div>
+        </div>
+
+        <table class="metric-table">
+          <thead>
+            <tr>
+              <th>Показатель</th>
+              <th>Факт (сегодня)</th>
+              <th>Остаток</th>
+              <th>План (KPI)</th>
+            </tr>
+          </thead>
+          <tbody id="metrics-body">
+            ${METRICS.map(metricRow).join('')}
+          </tbody>
+        </table>
+
+        <div class="money-block">
+          <div class="money-grid">
+            <div>
+              <label class="field-label">Сумма по сделкам за день</label>
+              <input type="number" id="daily-sum-input" value="${state.daily_sum}" placeholder="0">
+            </div>
+          </div>
+
+          <label class="field-label" style="margin-top:6px;">Ожидания по деньгам на неделю</label>
+          <div id="expectations-list">
+            ${state.expectations.map(expectationRow).join('')}
+          </div>
+          <button class="add-row-btn" id="add-expect-btn">+ добавить строку</button>
+        </div>
+
+        <div class="save-row">
+          <span class="status-msg" id="report-status"></span>
+          <button class="primary" id="save-report-btn">Сохранить отчёт</button>
+          <button class="primary" id="gen-text-btn" style="background:var(--accent);">Сформировать текст</button>
+        </div>
+
+        <div class="summary-strip" id="summary-strip"></div>
+
+        <div id="text-output-wrap" style="display:none; margin-top:16px;">
+          <label class="field-label">Готовый текст — скопируйте и отправьте в чат</label>
+          <textarea id="text-output" rows="20" style="font-family:'Courier New',monospace; font-size:12.5px; white-space:pre;"></textarea>
+          <div class="save-row">
+            <button class="primary" id="copy-text-btn">Скопировать</button>
+          </div>
+        </div>
+
+        <div class="footer-note">UniTap · daily pipeline tracker</div>
+      </div>
+    `;
+
+    bindEvents();
+    renderDaysStrip();
+  }
+
+  function renderDaysStrip() {
+    const strip = root.querySelector('#days-strip');
+    if (!strip) return;
+    const { daysInMonth, daysPassed, daysRemaining } = dateParts();
+    strip.innerHTML = `
+      <div class="days-cell">Дней прошло: <b>${daysPassed}</b> из ${daysInMonth}</div>
+      <div class="days-cell">Дней осталось: <b>${daysRemaining}</b></div>
+    `;
+  }
+
+  function renderSummary() {
+    const strip = root.querySelector('#summary-strip');
+    if (!strip) return;
+    const remaining = Math.max(state.monthly_plan - closedMonth, 0);
+    const pct = state.monthly_plan > 0 ? Math.min(100, Math.round((closedMonth / state.monthly_plan) * 100)) : 0;
+    strip.innerHTML = `
+      <div class="summary-cell">
+        <div class="label">Закрыто за месяц</div>
+        <div class="value good">${fmt(closedMonth)}</div>
+      </div>
+      <div class="summary-cell">
+        <div class="label">Месячный план</div>
+        <div class="value">${fmt(state.monthly_plan)}</div>
+        <div class="progress-bar-outer"><div class="progress-bar-inner" style="width:${pct}%;"></div></div>
+      </div>
+      <div class="summary-cell">
+        <div class="label">Осталось до плана</div>
+        <div class="value ${remaining > 0 ? 'bad' : 'good'}">${fmt(remaining)}</div>
+      </div>
+    `;
+  }
+
+  function buildReportText() {
+    const f = state.facts;
+    const p = {};
+    METRICS.forEach(m => p[m.key] = computePlan(m.key));
+    const ost = (key) => Math.max((p[key] ?? 0) - (f[key] ?? 0), 0);
+    const remaining = Math.max(state.monthly_plan - closedMonth, 0);
+    const expectLines = state.expectations
+      .filter(e => e.client || e.amount)
+      .map(e => `${e.client || '—'} - ${fmt(e.amount)} - ${e.ba || state.manager}`)
+      .join('\n') || '—';
+    const dateRu = state.today.split('-').reverse().join('.');
+
+    return [
+`ПРОМЕЖУТОЧНЫЙ ОТЧЁТ`,
+`Дата: ${dateRu}`,
+`Менеджер: ${state.manager || '—'}`,
+``,
+`Наборы: ${f.nabory ?? 0} / ${ost('nabory')} / ${p.nabory ?? 0}`,
+`Дозвоны: ${f.dozvony ?? 0} / ${ost('dozvony')} / ${p.dozvony ?? 0}`,
+`Отправлено КП: ${f.kp ?? 0} / ${ost('kp')} / ${p.kp ?? 0}`,
+`Назначенные новые встречи: ${f.novye_vstr ?? 0} / ${ost('novye_vstr')} / ${p.novye_vstr ?? 0}`,
+`Назначенные повторные встречи: ${f.povtor_vstr ?? 0} / ${ost('povtor_vstr')} / ${p.povtor_vstr ?? 0}`,
+`Проведённые встречи первые: ${f.prov_pervye ?? 0} / ${ost('prov_pervye')} / ${p.prov_pervye ?? 0}`,
+`Пров. встречи повторные: ${f.prov_povtor ?? 0} / ${ost('prov_povtor')} / ${p.prov_povtor ?? 0}`,
+`Переназначенные встречи: ${f.pereznach ?? 0} / ${ost('pereznach')} / ${p.pereznach ?? 0}`,
+`Полученные реквизиты: ${f.rekvizity ?? 0} / ${ost('rekvizity')} / ${p.rekvizity ?? 0}`,
+`Отправлен договор и счёт: ${f.dog_schet ?? 0} / ${ost('dog_schet')} / ${p.dog_schet ?? 0}`,
+``,
+`Сумма по сделкам за день: ${fmt(state.daily_sum)}`,
+`Ожидания по деньгам на неделю:`,
+`${expectLines}`,
+``,
+`Закрыто по сумме за месяц: ${fmt(closedMonth)}`,
+`Осталось до плана: ${fmt(remaining)}`,
+    ].join('\n');
+  }
+
+  function bindEvents() {
+    root.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        root.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        root.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        root.querySelector(`.panel[data-panel="${tab.dataset.tab}"]`).classList.add('active');
+        if (tab.dataset.tab === 'report') renderSummary();
+      });
+    });
+
+    root.querySelector('#manager-select').addEventListener('change', async (e) => {
+      state.manager = e.target.value;
+      await loadAll();
+    });
+
+    root.querySelector('#add-manager-btn').addEventListener('click', async () => {
+      const input = root.querySelector('#new-manager-input');
+      const name = input.value.trim();
+      if (!name) return;
+      if (!state.managers.includes(name)) {
+        state.managers.push(name);
+        await saveManagersList();
+      }
+      state.manager = name;
+      await loadAll();
+    });
+
+    root.querySelector('#save-plan-btn').addEventListener('click', async () => {
+      if (!state.manager) { alert('Сначала выберите или добавьте менеджера'); return; }
+      state.monthly_plan = Number(root.querySelector('#monthly-plan-input').value) || 0;
+      root.querySelectorAll('.kpi-input').forEach(inp => {
+        const key = inp.closest('tr').dataset.kpiKey;
+        state.kpi_targets[key] = Number(inp.value) || 0;
+      });
+      await saveMonthlyPlan();
+      const status = root.querySelector('#plan-status');
+      status.textContent = 'Сохранено ✓';
+      computeClosedMonth();
+      setTimeout(() => { if(status) status.textContent = ''; }, 2000);
+    });
+
+    root.querySelector('#report-date').addEventListener('change', async (e) => {
+      state.today = e.target.value;
+      await loadAll();
+    });
+
+    root.querySelectorAll('.fact-input').forEach(inp => {
+      inp.addEventListener('input', (e) => {
+        const key = e.target.closest('tr').dataset.key;
+        state.facts[key] = Number(e.target.value) || 0;
+        updateRowCalc(e.target.closest('tr'), key);
+      });
+    });
+
+    root.querySelector('#daily-sum-input').addEventListener('input', (e) => {
+      state.daily_sum = Number(e.target.value) || 0;
+    });
+
+    root.querySelector('#add-expect-btn').addEventListener('click', () => {
+      state.expectations.push({ client: '', amount: '', ba: '' });
+      const list = root.querySelector('#expectations-list');
+      list.innerHTML = state.expectations.map(expectationRow).join('');
+      bindExpectEvents();
+    });
+
+    bindExpectEvents();
+
+    root.querySelector('#save-report-btn').addEventListener('click', async () => {
+      if (!state.manager) { alert('Сначала выберите или добавьте менеджера'); return; }
+      await saveDay();
+      const status = root.querySelector('#report-status');
+      status.textContent = 'Сохранено ✓';
+      computeClosedMonth();
+      setTimeout(() => { if(status) status.textContent = ''; }, 2000);
+    });
+
+    root.querySelector('#gen-text-btn').addEventListener('click', () => {
+      const wrap = root.querySelector('#text-output-wrap');
+      const ta = root.querySelector('#text-output');
+      ta.value = buildReportText();
+      wrap.style.display = 'block';
+      wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    root.querySelector('#copy-text-btn')?.addEventListener('click', () => {
+      const ta = root.querySelector('#text-output');
+      ta.select();
+      document.execCommand('copy');
+      const btn = root.querySelector('#copy-text-btn');
+      const old = btn.textContent;
+      btn.textContent = 'Скопировано ✓';
+      setTimeout(() => { btn.textContent = old; }, 1500);
+    });
+  }
+
+  function bindExpectEvents() {
+    root.querySelectorAll('.expect-list-row').forEach(row => {
+      const idx = Number(row.dataset.idx);
+      row.querySelector('.exp-client').addEventListener('input', (e) => {
+        state.expectations[idx].client = e.target.value;
+      });
+      row.querySelector('.exp-amount').addEventListener('input', (e) => {
+        state.expectations[idx].amount = e.target.value;
+      });
+      row.querySelector('.exp-ba').addEventListener('input', (e) => {
+        state.expectations[idx].ba = e.target.value;
+      });
+      row.querySelector('.exp-remove').addEventListener('click', () => {
+        state.expectations.splice(idx, 1);
+        const list = root.querySelector('#expectations-list');
+        list.innerHTML = state.expectations.map(expectationRow).join('');
+        bindExpectEvents();
+      });
+    });
+  }
+
+  function updateRowCalc(tr, key) {
+    const fact = state.facts[key] ?? 0;
+    const plan = computePlan(key);
+    const ostatok = Math.max(plan - fact, 0);
+    const calcCell = tr.querySelector('.calc');
+    calcCell.textContent = ostatok;
+    calcCell.className = 'calc ' + (ostatok > 0 ? 'warn' : 'ok');
+    const planCell = tr.querySelector('.plan-cell');
+    if (planCell) planCell.textContent = plan;
+  }
+
+  loadAll();
+})();
+</script>
+</div>
